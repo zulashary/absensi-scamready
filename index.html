@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Absensi Peserta</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#0f172a;--muted:#64748b;--accent:#1d4ed8;--soft:#eff6ff;--line:#cbd5e1;--err:#b91c1c;--warn-bg:#fffbeb;--warn-line:#f59e0b;--warn-ink:#b45309;--info-bg:#f8fafc;--info-line:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+.progress{position:fixed;top:0;left:0;right:0;height:4px;background:#f1f5f9;z-index:5}
+.progress span{display:block;height:100%;width:0;background:var(--accent);transition:width .4s ease}
+.stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:72px 20px 96px}
+.q{width:100%;max-width:640px}
+.anim{animation:up .45s ease both}
+@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.num{color:var(--accent);font-weight:600;font-size:15px;margin-bottom:8px}
+.eyebrow{color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.03em;margin-bottom:10px}
+h1{font-size:clamp(26px,5vw,36px);font-weight:700;line-height:1.25;margin-bottom:12px}
+h2{font-size:clamp(20px,4vw,26px);font-weight:600;line-height:1.35;margin-bottom:8px}
+.sub{font-size:18px;margin-bottom:6px}
+.date{color:var(--muted);font-size:15px;margin-bottom:20px}
+.muted{color:var(--muted);font-size:16px;line-height:1.6;margin-bottom:28px}
+.desc{color:var(--muted);font-size:15px;line-height:1.6;margin-bottom:24px}
+.notice{background:var(--warn-bg);border-left:3px solid var(--warn-line);padding:12px 14px;border-radius:4px;font-size:15px;line-height:1.6;margin-bottom:24px}
+.info{background:var(--info-bg);border-left:3px solid var(--info-line);padding:12px 14px;border-radius:4px;font-size:15px;line-height:1.6;color:#334155;margin-bottom:20px;max-width:540px}
+.blokir{background:var(--warn-bg);border:1.5px solid var(--warn-line);border-radius:10px;padding:18px 18px;font-size:16px;line-height:1.65;margin-bottom:8px}
+.blokir b{display:block;font-size:18px;margin-bottom:8px}
+.blokir .skl{display:inline-block;background:#fff;border:1px solid var(--warn-line);color:var(--warn-ink);font-weight:600;font-size:14px;border-radius:6px;padding:3px 10px;margin-bottom:12px}
+input.line{width:100%;border:none;border-bottom:2px solid var(--line);font:inherit;font-size:clamp(20px,4vw,26px);padding:8px 0;color:var(--accent);background:transparent;outline:none;transition:border-color .2s;border-radius:0}
+input.line:focus{border-color:var(--accent)}
+input.line::placeholder{color:#cbd5e1}
+.preview{margin-top:20px;border:1.5px dashed var(--line);border-radius:8px;padding:14px 16px}
+.preview small{display:block;color:var(--muted);font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.preview div{font-size:22px;font-weight:700;min-height:30px;word-break:break-word}
+.namecard{border:2px solid var(--accent);background:var(--soft);border-radius:10px;padding:28px 20px;text-align:center;margin-bottom:8px}
+.namecard small{display:block;color:var(--muted);font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px}
+.namecard div{font-size:clamp(24px,5vw,34px);font-weight:700;word-break:break-word}
+.choices{display:flex;flex-direction:column;gap:10px;max-width:440px}
+.choice{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:17px;color:var(--ink);cursor:pointer;text-align:left;transition:all .15s}
+.choice:hover{border-color:var(--accent);background:var(--soft)}
+.choice .key{flex:none;width:26px;height:26px;border:1.5px solid var(--line);border-radius:5px;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--muted);background:#fff}
+.choice .txt{display:flex;flex-direction:column;gap:3px}
+.choice .txt small{font-size:13px;line-height:1.45;color:var(--muted);font-weight:400}
+.choice .txt small.warn{color:var(--warn-ink);font-weight:600}
+.choice.sel{border-color:var(--accent);background:var(--soft)}
+.choice.sel .key{background:var(--accent);border-color:var(--accent);color:#fff}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:28px}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:12px 22px;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.ghost{background:#fff;color:var(--accent);border:1.5px solid var(--accent)}
+.hint{color:var(--muted);font-size:13px}
+.err{color:var(--err);font-size:14px;margin-top:12px;min-height:20px;line-height:1.5}
+.review{border-top:1px solid #e2e8f0;margin:8px 0 20px}
+.review div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #e2e8f0;font-size:15px;cursor:pointer}
+.review span:first-child{color:var(--muted)}
+.review span:last-child{font-weight:600;text-align:right}
+.review div.hl span:last-child{color:var(--accent);font-size:17px}
+.consent{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.55;cursor:pointer}
+.consent input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
+.nav{position:fixed;right:20px;bottom:20px;display:flex;gap:2px}
+.nav button{width:42px;height:38px;border:none;background:var(--accent);color:#fff;font-size:16px;cursor:pointer}
+.nav button:first-child{border-radius:6px 0 0 6px}
+.nav button:last-child{border-radius:0 6px 6px 0}
+.nav button:disabled{opacity:.35;cursor:default}
+.loading{color:var(--muted)}
+.search{width:100%;max-width:440px;border:1.5px solid var(--line);border-radius:8px;padding:11px 14px;font:inherit;font-size:16px;margin-bottom:12px;outline:none}
+.search:focus{border-color:var(--accent)}
+.choices.long{max-height:52vh;overflow-y:auto;padding-right:4px}
+.empty{color:var(--muted);font-size:15px;padding:8px 2px;display:none}
+.school{display:inline-block;background:var(--soft);color:var(--accent);font-weight:600;font-size:14px;border-radius:6px;padding:4px 10px;margin-bottom:14px}
+@media (max-width:600px){.hint{display:none}}
+</style>
+</head>
+<body>
+<div class="progress"><span id="bar"></span></div>
+<main class="stage" id="stage"><p class="loading">Memuat formulir...</p></main>
+<div class="nav" id="nav" style="display:none">
+  <button id="up" onclick="prev()" aria-label="Sebelumnya">&#8593;</button>
+  <button id="down" onclick="next()" aria-label="Berikutnya">&#8595;</button>
+</div>
+
+<script>
+// Alamat server Apps Script (link /exec dari Deploy). Harus sama dengan CONFIG.WEB_APP_URL di Code.gs.
+var API_URL = 'https://script.google.com/macros/s/AKfycbxzR6DbhaqRVNp2379bM6KTjUFHrjrvulvJ6rkiBx4UC9jYk7Bm-B4Dply1J3GGUmO-Gw/exec';
+
+function kodeBersih(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''); }
+var params = new URLSearchParams(window.location.search);
+var KODE = kodeBersih(params.get('sesi'));
+var GRUP = kodeBersih(params.get('grup'));
+var CFG = null, steps = [], cur = 0, answers = {}, busy = false, consentOk = false, advancing = false, nameCol = null, dupMode = false;
+
+// Memanggil server tanpa cookie Google, jadi login multi-akun di HP tidak berpengaruh.
+function api(action, extra) {
+  var body = { action: action };
+  for (var k in extra) body[k] = extra[k];
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body),
+    redirect: 'follow',
+    credentials: 'omit'
+  }).then(function (r) {
+    if (!r.ok) throw new Error('Server sedang sibuk (kode ' + r.status + ').');
+    return r.json();
+  }, function () {
+    throw new Error('Koneksi internet terputus. Periksa sinyal lalu coba lagi.');
+  }).then(function (j) {
+    if (!j || !j.ok) throw new Error((j && j.error) || 'Terjadi kesalahan di server.');
+    return j.data;
+  });
+}
+
+function muatForm(sisaCoba) {
+  api('config', { kode: KODE, grup: GRUP }).then(init).catch(function (e) {
+    var msg = String((e && e.message) || e || '');
+    var koneksi = msg.indexOf('Koneksi') === 0 || msg.indexOf('Server sedang') === 0;
+    if (koneksi && sisaCoba > 0) { setTimeout(function () { muatForm(sisaCoba - 1); }, 1500); return; }
+    fail(e);
+  });
+}
+muatForm(1);
+
+function init(cfg) {
+  CFG = cfg;
+  steps = [{ kind: 'welcome' }];
+  cfg.fields.forEach(function (f, i) {
+    steps.push({ kind: 'field', f: f, n: i + 1 });
+    if (f.type === 'name') { nameCol = f.col; steps.push({ kind: 'confirmName' }); }
+  });
+  steps.push({ kind: 'review' });
+  render();
+}
+
+function fail(e) {
+  var msg = String((e && e.message) || e || '').replace(/^(Exception|Error):\s*/, '');
+  document.getElementById('stage').innerHTML =
+    '<div class="q anim"><h2>Formulir tidak dapat dibuka</h2><p class="muted">' + esc(msg) + '</p>' +
+    '<div class="actions"><button class="btn ghost" onclick="location.reload()">Coba lagi</button></div></div>';
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function cleanName(v) { return String(v || '').replace(/\s+/g, ' ').trim(); }
+
+function inputType(f) {
+  if (f.type === 'number') return 'number';
+  if (f.type === 'name') return 'name';
+  var l = f.label.toLowerCase();
+  if (l.indexOf('email') > -1) return 'email';
+  if (l.indexOf('telepon') > -1) return 'tel';
+  return 'text';
+}
+
+function descFor(t) {
+  if (t === 'number') return 'Dalam angka, contoh: 35';
+  if (t === 'tel') return 'Contoh: 081234567890';
+  if (t === 'email') return 'Contoh: nama@domain.com';
+  return '';
+}
+
+function onType(col, val) {
+  answers[col] = val;
+  clearErr();
+  var p = document.getElementById('pv');
+  if (p) p.textContent = cleanName(val);
+}
+
+function render() {
+  var s = steps[cur], h = '';
+  if (s.kind === 'welcome') {
+    h = '<div class="q anim"><div class="eyebrow">ABSENSI PESERTA</div>' +
+      '<h1>' + esc(CFG.judul) + '</h1>' +
+      '<p class="sub">' + esc(CFG.mitra) + '</p>' +
+      (CFG.tanggal ? '<p class="date">' + esc(CFG.tanggal) + '</p>' : '') +
+      '<p class="muted">Mohon isi data diri Anda sebagai bukti kehadiran. Nama yang Anda tulis akan dicetak pada sertifikat, jadi mohon isi dengan teliti. Hanya butuh sekitar 1 menit.' +
+      (CFG.grup ? '<br><br>Di langkah pertama, <b>pilih sekolah tempat Anda bertugas</b>. Sertifikat dikirim ke email sekolah tersebut.' : '') + '</p>' +
+      '<div class="actions"><button class="btn" onclick="next()">Mulai</button>' +
+      '<span class="hint">atau tekan <b>Enter &#8629;</b></span></div></div>';
+  } else if (s.kind === 'field') {
+    var f = s.f, v = answers[f.col], hints = f.hints || [], blk = f.blocked || [];
+    h = '<div class="q anim"><div class="num">' + s.n + ' &#8594;</div>';
+    if (CFG.grup && !f.school && answers.sekolah) h += '<div class="school">' + esc(answers.sekolah) + '</div>';
+    h += '<h2>' + esc(f.label) + ' *</h2>';
+    if (f.type === 'choice') {
+      var long = f.options.length > 8;
+      if (f.desc) h += '<div class="info">' + esc(f.desc) + '</div>';
+      h += '<p class="desc">' + (f.school ? 'Pilih sekolah tempat Anda bertugas' : 'Pilih salah satu') + '</p>';
+      if (long) {
+        h += '<input id="cari" class="search" type="text" autocomplete="off" spellcheck="false"' +
+          ' placeholder="Ketik nama sekolah untuk mencari..." oninput="saring(this.value)">';
+      }
+      h += '<div class="choices' + (long ? ' long' : '') + '" id="pilihan">';
+      f.options.forEach(function (o, i) {
+        h += '<button type="button" class="choice' + (v === o ? ' sel' : '') + '" data-i="' + i + '" data-label="' + esc(o) + '" onclick="pick(' + i + ')">' +
+          '<span class="key">' + (long ? (i + 1) : String.fromCharCode(65 + i)) + '</span>' +
+          '<span class="txt"><span>' + esc(o) + '</span>' +
+          (hints[i] ? '<small' + (f.school && blk[i] ? ' class="warn"' : '') + '>' + esc(hints[i]) + '</small>' : '') + '</span></button>';
+      });
+      h += '</div><div class="empty" id="kosong">Sekolah tidak ditemukan. Coba ketik sebagian nama saja, misalnya angka dan nama desa.</div>';
+    } else {
+      var t = inputType(f);
+      var mode = t === 'number' ? 'numeric' : (t === 'tel' ? 'tel' : (t === 'email' ? 'email' : 'text'));
+      var htype = (t === 'email' || t === 'tel') ? t : 'text';
+      if (t === 'name') {
+        h += '<div class="notice"><b>Nama ini akan dicetak pada sertifikat.</b><br>' +
+          'Tulis nama lengkap dengan ejaan yang benar, termasuk gelar jika ingin dicantumkan. ' +
+          'Gunakan huruf kapital di awal setiap kata, contoh: <b>Siti Aminah, S.Pd.</b></div>';
+      } else if (f.desc) {
+        h += '<div class="info">' + esc(f.desc) + '</div>';
+        if (descFor(t)) h += '<p class="desc">' + descFor(t) + '</p>';
+      } else {
+        h += '<p class="desc">' + descFor(t) + '</p>';
+      }
+      h += '<input id="inp" class="line" type="' + htype + '" inputmode="' + mode + '"' +
+        ' autocomplete="off" autocapitalize="' + (t === 'name' ? 'words' : 'off') + '" spellcheck="false"' +
+        ' placeholder="Ketik jawaban di sini..." value="' + esc(v || '') + '"' +
+        ' oninput="onType(' + f.col + ', this.value)">';
+      if (t === 'name') {
+        h += '<div class="preview"><small>Tampilan di sertifikat</small><div id="pv">' + esc(cleanName(v)) + '</div></div>';
+      }
+    }
+    h += '<div class="err" id="err"></div><div class="actions">' +
+      '<button class="btn" onclick="next()">OK &#10003;</button>' +
+      '<span class="hint">tekan <b>Enter &#8629;</b></span></div></div>';
+  } else if (s.kind === 'confirmName') {
+    h = '<div class="q anim"><h2>Apakah penulisan nama Anda sudah benar?</h2>' +
+      '<p class="desc">Nama di bawah ini akan dicetak pada sertifikat <b>persis seperti yang tertulis</b>. ' +
+      'Periksa setiap huruf, spasi, dan gelar.</p>' +
+      '<div class="namecard"><small>Nama di sertifikat</small><div>' + esc(answers[nameCol]) + '</div></div>' +
+      '<div class="actions"><button class="btn" onclick="next()">Ya, sudah benar</button>' +
+      '<button class="btn ghost" onclick="prev()">Perbaiki</button></div></div>';
+  } else {
+    h = '<div class="q anim"><h2>Periksa kembali data Anda</h2>' +
+      '<p class="desc">Ketuk salah satu baris untuk mengubah.</p><div class="review">';
+    steps.forEach(function (st, i) {
+      if (st.kind === 'field') {
+        h += '<div onclick="go(' + i + ')"' + (st.f.type === 'name' ? ' class="hl"' : '') + '><span>' +
+          esc(st.f.label) + '</span><span>' + esc(answers[st.f.col] || '-') + '</span></div>';
+      }
+    });
+    h += '</div>';
+    if (CFG.persetujuan) {
+      h += '<label class="consent"><input type="checkbox" id="cons"' + (consentOk ? ' checked' : '') +
+        ' onchange="consentOk=this.checked;clearErr()"><span>Saya telah memeriksa penulisan nama saya dan menyetujui nama tersebut dicetak pada sertifikat sesuai yang tertulis di atas.</span></label>';
+    }
+    h += '<div class="err" id="err"></div><div class="actions" id="act">' +
+      '<button class="btn" id="send" onclick="submitForm(false)">Kirim</button></div></div>';
+  }
+
+  document.getElementById('stage').innerHTML = h;
+  document.getElementById('bar').style.width = (cur / (steps.length - 1) * 100) + '%';
+  document.getElementById('nav').style.display = cur === 0 ? 'none' : 'flex';
+  document.getElementById('up').disabled = cur === 0;
+  document.getElementById('down').disabled = s.kind === 'review';
+  var inp = document.getElementById('inp');
+  if (inp) setTimeout(function () { inp.focus(); }, 60);
+  window.scrollTo(0, 0);
+}
+
+function showErr(m) { var e = document.getElementById('err'); if (e) e.textContent = m; }
+function clearErr() { showErr(''); }
+
+function validate(f) {
+  var t = inputType(f);
+  var v = String(answers[f.col] == null ? '' : answers[f.col]).trim();
+  if (t === 'name') v = cleanName(v);
+  if (!v) return f.type === 'choice' ? 'Silakan pilih salah satu.' : 'Bagian ini wajib diisi.';
+  if (t === 'name') {
+    if (v.length < 3) return 'Mohon tulis nama lengkap.';
+    if (!/^[A-Za-z\u00C0-\u024F.,'\-\s]+$/.test(v)) return 'Nama hanya boleh berisi huruf, spasi, titik, koma, tanda petik, dan tanda hubung.';
+    if (v === v.toLowerCase()) return 'Gunakan huruf kapital di awal setiap kata, contoh: Siti Aminah.';
+  }
+  if (t === 'number' && (!/^\d{1,3}$/.test(v) || +v < 5 || +v > 110)) return 'Masukkan usia dalam angka, contoh: 35.';
+  if (t === 'tel') { var d = v.replace(/[^\d]/g, ''); if (d.length < 9 || d.length > 15) return 'Nomor tidak valid. Contoh: 081234567890.'; }
+  if (t === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Format email tidak valid.';
+  answers[f.col] = v;
+  return '';
+}
+
+function next() {
+  if (!CFG || cur >= steps.length) return;
+  var s = steps[cur];
+  if (s.kind === 'review') return;
+  if (s.kind === 'field') { var e = validate(s.f); if (e) { showErr(e); return; } }
+  cur++;
+  render();
+}
+
+function prev() { if (cur > 0 && cur < steps.length) { cur--; render(); } }
+function go(i) { cur = i; render(); }
+
+function pick(i) {
+  if (advancing) return;
+  var f = steps[cur].f;
+  // Sekolah yang data PIC-nya belum diisi: periksa ulang ke server, jangan langsung lanjut
+  if (f.school && f.blocked && f.blocked[i]) { cekPIC(i); return; }
+  answers[f.col] = f.options[i];
+  document.querySelectorAll('.choice').forEach(function (b, j) { b.classList.toggle('sel', j === i); });
+  advancing = true;
+  setTimeout(function () { advancing = false; next(); }, 280);
+}
+
+function cekPIC(i) {
+  var f = steps[cur].f, label = f.options[i];
+  advancing = true;
+  dupMode = true; // matikan pintasan keyboard selama pemeriksaan
+  delete answers[f.col];
+  document.getElementById('nav').style.display = 'none';
+  document.getElementById('stage').innerHTML =
+    '<div class="q anim"><h2>Memeriksa data PIC sekolah...</h2>' +
+    '<p class="muted">' + esc(label) + '</p></div>';
+  api('cek', { grup: GRUP, label: label })
+    .then(function (res) {
+      advancing = false;
+      if (res && res.ok) {
+        f.blocked[i] = false;
+        f.hints[i] = '';
+        dupMode = false;
+        answers[f.col] = label;
+        cur++;
+        render();
+      } else {
+        tampilBlokir(i, (res && res.pesan) || '');
+      }
+    })
+    .catch(function (e) {
+      advancing = false;
+      var msg = String((e && e.message) || e || '').replace(/^(Exception|Error):\s*/, '');
+      tampilBlokir(i, msg);
+    });
+}
+
+function tampilBlokir(i, pesan) {
+  var f = steps[cur].f, label = f.options[i];
+  dupMode = true;
+  document.getElementById('nav').style.display = 'none';
+  document.getElementById('stage').innerHTML =
+    '<div class="q anim"><div class="blokir"><b>Mohon maaf, absensi belum bisa diisi</b>' +
+    '<span class="skl">' + esc(label) + '</span><br>' +
+    esc(pesan || 'Sekolah Bapak/Ibu belum memasukkan data penanggung jawab (PIC).') + '</div>' +
+    '<div class="actions"><button class="btn" onclick="kembaliPilih()">Pilih sekolah lain</button>' +
+    '<button class="btn ghost" onclick="cekPIC(' + i + ')">PIC sudah mengisi? Coba lagi</button></div></div>';
+  window.scrollTo(0, 0);
+}
+
+function kembaliPilih() {
+  dupMode = false;
+  render();
+}
+
+function saring(q) {
+  q = String(q || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  var ada = 0;
+  document.querySelectorAll('#pilihan .choice').forEach(function (b) {
+    var teks = String(b.getAttribute('data-label') || b.textContent).toLowerCase();
+    var cocok = !q || teks.indexOf(q) > -1;
+    b.style.display = cocok ? '' : 'none';
+    if (cocok) ada++;
+  });
+  var k = document.getElementById('kosong');
+  if (k) k.style.display = ada ? 'none' : 'block';
+}
+
+function nameStep() {
+  for (var i = 0; i < steps.length; i++) {
+    if (steps[i].kind === 'field' && steps[i].f.type === 'name') return i;
+  }
+  return 1;
+}
+
+function submitForm(force) {
+  if (busy) return;
+  if (CFG.persetujuan && !consentOk) { showErr('Mohon centang pernyataan terlebih dahulu.'); return; }
+  busy = true;
+  var b = document.getElementById('send');
+  if (b) { b.disabled = true; if (!force) b.textContent = 'Mengirim...'; else b.lastChild.textContent = 'Mengirim...'; }
+  api('submit', { payload: { kode: KODE, grup: GRUP, answers: answers, force: !!force } })
+    .then(function (res) {
+      busy = false;
+      if (res.status === 'duplicate') { showDuplicate(res); return; }
+      thanks(res);
+    })
+    .catch(function (e) {
+      busy = false;
+      var b2 = document.getElementById('send');
+      if (b2) {
+        b2.disabled = false;
+        if (force) b2.lastChild.textContent = 'Saya orang yang berbeda dengan nama sama';
+        else b2.textContent = 'Kirim';
+      }
+      var msg = String((e && e.message) || e || '').replace(/^(Exception|Error):\s*/, '');
+      showErr('Gagal mengirim: ' + msg + ' Silakan coba lagi.');
+    });
+}
+
+function showDuplicate(res) {
+  dupMode = true;
+  document.getElementById('nav').style.display = 'none';
+  document.getElementById('stage').innerHTML =
+    '<div class="q anim"><h2>Nama ini sudah tercatat hadir</h2>' +
+    '<div class="namecard"><small>Sudah tercatat (no. urut ' + esc(res.nomorTercatat) + ')</small><div>' + esc(res.tercatat) + '</div></div>' +
+    '<p class="desc">Jika itu Anda, kehadiran Anda <b>sudah tercatat</b> dan tidak perlu mengisi lagi. ' +
+    'Sertifikat cukup diterbitkan satu kali.</p>' +
+    '<div class="err" id="err"></div>' +
+    '<div class="choices" id="act">' +
+    '<button type="button" class="choice" onclick="sudahTercatat()"><span class="key">A</span>Itu saya, saya sudah mengisi</button>' +
+    '<button type="button" class="choice" id="send" onclick="submitForm(true)"><span class="key">B</span>Saya orang yang berbeda dengan nama sama</button>' +
+    '<button type="button" class="choice" onclick="dupMode=false;go(nameStep())"><span class="key">C</span>Saya salah ketik, ubah nama</button>' +
+    '</div></div>';
+  window.scrollTo(0, 0);
+}
+
+function sudahTercatat() {
+  dupMode = false;
+  cur = steps.length;
+  document.getElementById('bar').style.width = '100%';
+  document.getElementById('stage').innerHTML =
+    '<div class="q anim"><h1>Kehadiran Anda sudah tercatat</h1>' +
+    '<p class="muted">Tidak perlu mengisi lagi. Terima kasih.</p>' +
+    '<div class="actions"><button class="btn ghost" onclick="resetForm()">Isi untuk peserta lain</button></div></div>';
+}
+
+function thanks(res) {
+  dupMode = false;
+  cur = steps.length;
+  document.getElementById('bar').style.width = '100%';
+  document.getElementById('nav').style.display = 'none';
+  document.getElementById('stage').innerHTML =
+    '<div class="q anim"><h1>Terima kasih!</h1>' +
+    '<p class="muted">Kehadiran Anda sudah tercatat dengan nomor urut ' + res.nomor + '.</p>' +
+    '<div class="actions"><button class="btn ghost" onclick="resetForm()">Isi untuk peserta lain</button></div></div>';
+}
+
+function resetForm() {
+  var sekolah = answers.sekolah;
+  answers = {};
+  if (CFG.grup && sekolah) answers.sekolah = sekolah; // sekolah tetap terpilih untuk guru berikutnya
+  consentOk = false; dupMode = false; cur = 1; render();
+}
+
+document.addEventListener('keydown', function (e) {
+  if (!CFG || cur >= steps.length || dupMode) return; // layar nama kembar / peringatan PIC: wajib klik, Enter tidak berlaku
+  var s = steps[cur];
+  var diCari = e.target && e.target.id === 'cari';
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (diCari) {
+      // Enter di kolom pencarian: pilih jika tinggal satu sekolah yang cocok
+      var tampil = Array.prototype.filter.call(document.querySelectorAll('#pilihan .choice'),
+        function (b) { return b.style.display !== 'none'; });
+      if (tampil.length === 1) pick(+tampil[0].getAttribute('data-i'));
+      else if (answers[s.f.col]) next();
+      return;
+    }
+    if (s.kind === 'review') submitForm(false);
+    else next();
+    return;
+  }
+  if (diCari) return;
+  if (s.kind === 'field' && s.f.type === 'choice' && s.f.options.length <= 8 && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+    var i = e.key.toUpperCase().charCodeAt(0) - 65;
+    if (i >= 0 && i < s.f.options.length) pick(i);
+  }
+});
+</script>
+</body>
+</html>
