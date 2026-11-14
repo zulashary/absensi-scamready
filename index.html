@@ -93,6 +93,14 @@ var KODE = kodeBersih(params.get('sesi'));
 var GRUP = kodeBersih(params.get('grup'));
 var CFG = null, steps = [], cur = 0, answers = {}, busy = false, consentOk = false, advancing = false, nameCol = null, dupMode = false;
 
+// Error yang muncul karena server ramai atau sinyal putus. Aman dicoba lagi otomatis.
+var POLA_SIBUK = /simultan|too many|terlalu banyak|lock|kunci|timeout|timed out|sibuk|service invoked|try again|rate/i;
+function errSibuk(pesan) {
+  var e = new Error(pesan);
+  e.retry = true;
+  return e;
+}
+
 // Memanggil server tanpa cookie Google, jadi login multi-akun di HP tidak berpengaruh.
 function api(action, extra) {
   var body = { action: action };
@@ -104,25 +112,49 @@ function api(action, extra) {
     redirect: 'follow',
     credentials: 'omit'
   }).then(function (r) {
-    if (!r.ok) throw new Error('Server sedang sibuk (kode ' + r.status + ').');
-    return r.json();
+    if (!r.ok) throw errSibuk('Server sedang sibuk (kode ' + r.status + ').');
+    return r.json().catch(function () { throw errSibuk('Server sedang sibuk.'); });
   }, function () {
-    throw new Error('Koneksi internet terputus. Periksa sinyal lalu coba lagi.');
+    throw errSibuk('Koneksi internet terputus. Periksa sinyal lalu coba lagi.');
   }).then(function (j) {
-    if (!j || !j.ok) throw new Error((j && j.error) || 'Terjadi kesalahan di server.');
+    if (!j || !j.ok) {
+      var pesan = (j && j.error) || 'Terjadi kesalahan di server.';
+      if ((j && j.sibuk) || POLA_SIBUK.test(pesan)) throw errSibuk(pesan);
+      throw new Error(pesan);
+    }
     return j.data;
   });
 }
 
-function muatForm(sisaCoba) {
+// Jeda acak sebelum mencoba lagi, makin lama makin panjang, supaya peserta tidak
+// menyerbu server di detik yang sama lagi.
+function jedaCoba(ke) {
+  var dasar = Math.min(2000 + ke * 1500, 9000);
+  return dasar + Math.floor(Math.random() * 3000);
+}
+
+// Nomor unik per kiriman. Kiriman ulang memakai nomor yang sama, jadi server tidak
+// mencatat peserta dua kali walaupun jawaban pertama sempat hilang di jalan.
+function buatRid() {
+  var acak = '';
+  try {
+    var a = new Uint32Array(3);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    acak = a[0].toString(36) + a[1].toString(36) + a[2].toString(36);
+  } catch (e) {
+    acak = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  }
+  return (Date.now().toString(36) + '-' + acak).slice(0, 60);
+}
+
+function muatForm(sisaCoba, ke) {
+  ke = ke || 0;
   api('config', { kode: KODE, grup: GRUP }).then(init).catch(function (e) {
-    var msg = String((e && e.message) || e || '');
-    var koneksi = msg.indexOf('Koneksi') === 0 || msg.indexOf('Server sedang') === 0;
-    if (koneksi && sisaCoba > 0) { setTimeout(function () { muatForm(sisaCoba - 1); }, 1500); return; }
+    if (e && e.retry && sisaCoba > 0) { setTimeout(function () { muatForm(sisaCoba - 1, ke + 1); }, jedaCoba(ke)); return; }
     fail(e);
   });
 }
-muatForm(1);
+muatForm(5);
 
 function init(cfg) {
   CFG = cfg;
@@ -317,7 +349,15 @@ function cekPIC(i) {
   document.getElementById('stage').innerHTML =
     '<div class="q anim"><h2>Memeriksa data PIC sekolah...</h2>' +
     '<p class="muted">' + esc(label) + '</p></div>';
-  api('cek', { grup: GRUP, label: label })
+  var cekCoba = function (ke) {
+    return api('cek', { grup: GRUP, label: label }).catch(function (e) {
+      if (e && e.retry && ke < 4) {
+        return new Promise(function (ok) { setTimeout(ok, jedaCoba(ke)); }).then(function () { return cekCoba(ke + 1); });
+      }
+      throw e;
+    });
+  };
+  cekCoba(0)
     .then(function (res) {
       advancing = false;
       if (res && res.ok) {
@@ -376,29 +416,44 @@ function nameStep() {
   return 1;
 }
 
+// Kiriman otomatis dicoba lagi sampai MAKS_COBA kali kalau server ramai atau sinyal putus.
+var MAKS_COBA = 8;
+
 function submitForm(force) {
   if (busy) return;
   if (CFG.persetujuan && !consentOk) { showErr('Mohon centang pernyataan terlebih dahulu.'); return; }
   busy = true;
+  clearErr();
+  var rid = buatRid();
   var b = document.getElementById('send');
   if (b) { b.disabled = true; if (!force) b.textContent = 'Mengirim...'; else b.lastChild.textContent = 'Mengirim...'; }
-  api('submit', { payload: { kode: KODE, grup: GRUP, answers: answers, force: !!force } })
-    .then(function (res) {
-      busy = false;
-      if (res.status === 'duplicate') { showDuplicate(res); return; }
-      thanks(res);
-    })
-    .catch(function (e) {
-      busy = false;
-      var b2 = document.getElementById('send');
-      if (b2) {
-        b2.disabled = false;
-        if (force) b2.lastChild.textContent = 'Saya orang yang berbeda dengan nama sama';
-        else b2.textContent = 'Kirim';
-      }
-      var msg = String((e && e.message) || e || '').replace(/^(Exception|Error):\s*/, '');
-      showErr('Gagal mengirim: ' + msg + ' Silakan coba lagi.');
-    });
+
+  var kirim = function (ke) {
+    api('submit', { payload: { kode: KODE, grup: GRUP, answers: answers, force: !!force, rid: rid } })
+      .then(function (res) {
+        busy = false;
+        if (res.status === 'duplicate') { showDuplicate(res); return; }
+        thanks(res);
+      })
+      .catch(function (e) {
+        if (e && e.retry && ke + 1 < MAKS_COBA) {
+          showErr('Banyak peserta mengirim bersamaan. Absensi Anda sedang dikirim ulang otomatis (' +
+            (ke + 2) + '/' + MAKS_COBA + '). Mohon tunggu dan jangan tutup halaman ini.');
+          setTimeout(function () { kirim(ke + 1); }, jedaCoba(ke));
+          return;
+        }
+        busy = false;
+        var b2 = document.getElementById('send');
+        if (b2) {
+          b2.disabled = false;
+          if (force) b2.lastChild.textContent = 'Saya orang yang berbeda dengan nama sama';
+          else b2.textContent = 'Kirim';
+        }
+        var msg = String((e && e.message) || e || '').replace(/^(Exception|Error):\s*/, '');
+        showErr('Gagal mengirim: ' + msg + ' Silakan tekan Kirim lagi.');
+      });
+  };
+  kirim(0);
 }
 
 function showDuplicate(res) {
