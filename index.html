@@ -13,7 +13,17 @@ html,body{height:100%}
 body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 .progress{position:fixed;top:0;left:0;right:0;height:4px;background:#f1f5f9;z-index:5}
 .progress span{display:block;height:100%;width:0;background:var(--accent);transition:width .4s ease}
-.stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:72px 20px 96px}
+.stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:104px 20px 96px}
+/* Logo sesuai brand guideline Scam Ready ASEAN: program kiri atas, ASEAN Foundation + Google.org kanan atas, mitra di bawah */
+.logobar{position:fixed;top:4px;left:0;right:0;z-index:4;background:#fff;border-bottom:1px solid #e2e8f0}
+.logobar .in{max-width:680px;margin:0 auto;padding:8px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logobar .kanan{display:flex;align-items:center;gap:12px}
+.logo-sr{height:38px;width:auto;display:block}
+.logo-af,.logo-go{height:26px;width:auto;display:block}
+.mitra{text-align:center;padding:0 20px 88px}
+.mitra small{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.mitra img{height:36px;width:auto}
+@media (max-width:380px){.logo-sr{height:32px}.logo-af,.logo-go{height:21px}.logobar .kanan{gap:8px}}
 .q{width:100%;max-width:640px}
 .anim{animation:up .45s ease both}
 @keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
@@ -77,7 +87,15 @@ input.line::placeholder{color:#cbd5e1}
 </head>
 <body>
 <div class="progress"><span id="bar"></span></div>
+<div class="logobar"><div class="in">
+  <img class="logo-sr" src="logo/scamready.png" alt="Scam Ready ASEAN">
+  <div class="kanan">
+    <img class="logo-af" src="logo/af.png" alt="ASEAN Foundation">
+    <img class="logo-go" src="logo/googleorg.png" alt="with support from Google.org">
+  </div>
+</div></div>
 <main class="stage" id="stage"><p class="loading">Memuat formulir...</p></main>
+<div class="mitra"><small>Local Implementing Partner</small><img src="logo/kaizen.png" alt="Kaizen Collaborative Impact"></div>
 <div class="nav" id="nav" style="display:none">
   <button id="up" onclick="prev()" aria-label="Sebelumnya">&#8593;</button>
   <button id="down" onclick="next()" aria-label="Berikutnya">&#8595;</button>
