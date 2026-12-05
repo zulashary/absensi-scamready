@@ -210,7 +210,7 @@ function inputType(f) {
 }
 
 function descFor(t) {
-  if (t === 'number') return 'Dalam angka, contoh: 35';
+  if (t === 'number') return 'Dalam angka, contoh: ' + (CFG && CFG.siswa ? '15' : '35');
   if (t === 'tel') return 'Contoh: 081234567890';
   if (t === 'email') return 'Contoh: nama@domain.com';
   return '';
@@ -231,7 +231,10 @@ function render() {
       '<p class="sub">' + esc(CFG.mitra) + '</p>' +
       (CFG.tanggal ? '<p class="date">' + esc(CFG.tanggal) + '</p>' : '') +
       '<p class="muted">Mohon isi data diri Anda sebagai bukti kehadiran. Nama yang Anda tulis akan dicetak pada sertifikat, jadi mohon isi dengan teliti. Hanya butuh sekitar 1 menit.' +
-      (CFG.grup ? '<br><br>Di langkah pertama, <b>pilih sekolah tempat Anda bertugas</b>. Sertifikat dikirim ke email sekolah tersebut.' : '') + '</p>' +
+      (CFG.grup ? (CFG.siswa
+        ? '<br><br>Di langkah pertama, <b>pilih sekolah tempat Anda belajar</b>.'
+        : '<br><br>Di langkah pertama, <b>pilih sekolah tempat Anda bertugas</b>. Sertifikat dikirim ke email sekolah tersebut.') : '') +
+      (CFG.siswa ? '<br><br>Absensi ini khusus untuk <b>siswa</b>. Bapak/Ibu guru pendamping tidak perlu mengisi.' : '') + '</p>' +
       '<div class="actions"><button class="btn" onclick="next()">Mulai</button>' +
       '<span class="hint">atau tekan <b>Enter &#8629;</b></span></div></div>';
   } else if (s.kind === 'field') {
@@ -242,7 +245,7 @@ function render() {
     if (f.type === 'choice') {
       var long = f.options.length > 8;
       if (f.desc) h += '<div class="info">' + esc(f.desc) + '</div>';
-      h += '<p class="desc">' + (f.school ? 'Pilih sekolah tempat Anda bertugas' : 'Pilih salah satu') + '</p>';
+      h += '<p class="desc">' + (f.school ? (CFG.siswa ? 'Pilih sekolah tempat Anda belajar' : 'Pilih sekolah tempat Anda bertugas') : 'Pilih salah satu') + '</p>';
       if (long) {
         h += '<input id="cari" class="search" type="text" autocomplete="off" spellcheck="false"' +
           ' placeholder="Ketik nama sekolah untuk mencari..." oninput="saring(this.value)">';
@@ -259,7 +262,11 @@ function render() {
       var t = inputType(f);
       var mode = t === 'number' ? 'numeric' : (t === 'tel' ? 'tel' : (t === 'email' ? 'email' : 'text'));
       var htype = (t === 'email' || t === 'tel') ? t : 'text';
-      if (t === 'name') {
+      if (t === 'name' && CFG.siswa) {
+        h += '<div class="notice"><b>Nama ini akan dicetak pada sertifikat.</b><br>' +
+          'Tulis nama lengkap sesuai rapor, dengan ejaan yang benar dan tanpa sebutan seperti Bapak atau Ibu. ' +
+          'Gunakan huruf kapital di awal setiap kata, contoh: <b>Siti Aminah</b></div>';
+      } else if (t === 'name') {
         h += '<div class="notice"><b>Nama ini akan dicetak pada sertifikat.</b><br>' +
           'Tulis nama lengkap dengan ejaan yang benar, termasuk gelar jika ingin dicantumkan. ' +
           'Gunakan huruf kapital di awal setiap kata, contoh: <b>Siti Aminah, S.Pd.</b></div>';
@@ -283,7 +290,7 @@ function render() {
   } else if (s.kind === 'confirmName') {
     h = '<div class="q anim"><h2>Apakah penulisan nama Anda sudah benar?</h2>' +
       '<p class="desc">Nama di bawah ini akan dicetak pada sertifikat <b>persis seperti yang tertulis</b>. ' +
-      'Periksa setiap huruf, spasi, dan gelar.</p>' +
+      (CFG.siswa ? 'Periksa setiap huruf dan spasi.</p>' : 'Periksa setiap huruf, spasi, dan gelar.</p>') +
       '<div class="namecard"><small>Nama di sertifikat</small><div>' + esc(answers[nameCol]) + '</div></div>' +
       '<div class="actions"><button class="btn" onclick="next()">Ya, sudah benar</button>' +
       '<button class="btn ghost" onclick="prev()">Perbaiki</button></div></div>';
@@ -318,6 +325,45 @@ function render() {
 function showErr(m) { var e = document.getElementById('err'); if (e) e.textContent = m; }
 function clearErr() { showErr(''); }
 
+// Sesi siswa sekolah: nama bergelar/bersebutan ditolak. Daftar gelar dikirim server (Code.gs v3.6),
+// aturannya sama dengan gelarDiNama_ di Code.gs.
+function cekGelarAktif() {
+  if (!CFG || !CFG.gelar) return false;
+  if (CFG.cekGelar) return true;
+  if (!CFG.grup || !answers.sekolah) return false;
+  var f = CFG.fields[0];
+  if (!f || !f.school || !f.siswaSekolah) return false;
+  var i = f.options.indexOf(answers.sekolah);
+  return i > -1 && !!f.siswaSekolah[i];
+}
+
+function gelarDiNama(nama) {
+  var G = CFG.gelar, s = cleanName(nama);
+  if (!s) return '';
+  var huruf = function (x) { return String(x).toLowerCase().replace(/[^a-z]/g, ''); };
+  var titik = function (x) { return String(x).indexOf('.') > -1; };
+  var ci = s.indexOf(','), tok = [];
+  (ci > -1 ? s.slice(0, ci) : s).split(' ').forEach(function (t) { if (t) tok.push({ t: t, koma: false }); });
+  if (ci > -1) s.slice(ci + 1).split(/[\s,]+/).forEach(function (t) { if (t) tok.push({ t: t, koma: true }); });
+  if (tok.length && !tok[0].koma) {
+    var t0 = tok[0].t, h0 = huruf(t0);
+    if (h0 === 'h' && titik(t0)) return t0;
+    if (G.depan.indexOf(h0) > -1) return t0;
+  }
+  for (var i = 1; i < tok.length; i++) {
+    var t = tok[i].t, h = huruf(t);
+    if (!h) continue;
+    if (G.pasti.indexOf(h) > -1) return t;
+    if (/^[A-Za-z]\.$/.test(t) && tok[i + 1]) {
+      var p = huruf(t + tok[i + 1].t);
+      if (G.pasti.indexOf(p) > -1 || G.ragu.indexOf(p) > -1) return t + ' ' + tok[i + 1].t;
+    }
+    if (G.ragu.indexOf(h) > -1 && (titik(t) || tok[i].koma)) return t;
+    if (/^[SD]\.[A-Za-z]{1,3}(\.[A-Za-z]{1,4})*\.?$/.test(t)) return t;
+  }
+  return '';
+}
+
 function validate(f) {
   var t = inputType(f);
   var v = String(answers[f.col] == null ? '' : answers[f.col]).trim();
@@ -327,8 +373,10 @@ function validate(f) {
     if (v.length < 3) return 'Mohon tulis nama lengkap.';
     if (!/^[A-Za-z\u00C0-\u024F.,'\-\s]+$/.test(v)) return 'Nama hanya boleh berisi huruf, spasi, titik, koma, tanda petik, dan tanda hubung.';
     if (v === v.toLowerCase()) return 'Gunakan huruf kapital di awal setiap kata, contoh: Siti Aminah.';
+    var g = cekGelarAktif() ? gelarDiNama(v) : '';
+    if (g) return CFG.gelar.pesan.replace('{GELAR}', g);
   }
-  if (t === 'number' && (!/^\d{1,3}$/.test(v) || +v < 5 || +v > 110)) return 'Masukkan usia dalam angka, contoh: 35.';
+  if (t === 'number' && (!/^\d{1,3}$/.test(v) || +v < 5 || +v > 110)) return 'Masukkan usia dalam angka, contoh: ' + (CFG.siswa ? '15' : '35') + '.';
   if (t === 'tel') { var d = v.replace(/[^\d]/g, ''); if (d.length < 9 || d.length > 15) return 'Nomor tidak valid. Contoh: 081234567890.'; }
   if (t === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Format email tidak valid.';
   answers[f.col] = v;
@@ -515,7 +563,7 @@ function thanks(res) {
 function resetForm() {
   var sekolah = answers.sekolah;
   answers = {};
-  if (CFG.grup && sekolah) answers.sekolah = sekolah; // sekolah tetap terpilih untuk guru berikutnya
+  if (CFG.grup && sekolah) answers.sekolah = sekolah; // sekolah tetap terpilih untuk peserta berikutnya
   consentOk = false; dupMode = false; cur = 1; render();
 }
 
