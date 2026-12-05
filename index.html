@@ -234,7 +234,7 @@ function render() {
       (CFG.grup ? (CFG.siswa
         ? '<br><br>Di langkah pertama, <b>pilih sekolah tempat Anda belajar</b>.'
         : '<br><br>Di langkah pertama, <b>pilih sekolah tempat Anda bertugas</b>. Sertifikat dikirim ke email sekolah tersebut.') : '') +
-      (CFG.siswa ? '<br><br>Absensi ini khusus untuk <b>siswa</b>. Bapak/Ibu guru pendamping tidak perlu mengisi.' : '') + '</p>' +
+      (CFG.siswa ? '<br><br>Absensi ini khusus untuk <b>siswa</b>. Bapak/Ibu guru pendamping mendapat sertifikat dari sesi guru, jadi tidak perlu mengisi absensi ini.' : '') + '</p>' +
       '<div class="actions"><button class="btn" onclick="next()">Mulai</button>' +
       '<span class="hint">atau tekan <b>Enter &#8629;</b></span></div></div>';
   } else if (s.kind === 'field') {
