@@ -49,6 +49,9 @@ input.line::placeholder{color:#cbd5e1}
 .namecard{border:2px solid var(--accent);background:var(--soft);border-radius:10px;padding:28px 20px;text-align:center;margin-bottom:8px}
 .namecard small{display:block;color:var(--muted);font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px}
 .namecard div{font-size:clamp(24px,5vw,34px);font-weight:700;word-break:break-word}
+.posttest{border:2px solid var(--accent);background:var(--soft);border-radius:10px;padding:18px 20px;margin-bottom:24px;font-size:15px;line-height:1.6}
+.posttest b{display:block;font-size:17px;margin-bottom:6px}
+.posttest a{display:inline-block;margin-top:10px;font-weight:600;color:var(--accent);word-break:break-all}
 .choices{display:flex;flex-direction:column;gap:10px;max-width:440px}
 .choice{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:17px;color:var(--ink);cursor:pointer;text-align:left;transition:all .15s}
 .choice:hover{border-color:var(--accent);background:var(--soft)}
@@ -551,13 +554,22 @@ function showDuplicate(res) {
   window.scrollTo(0, 0);
 }
 
+// Syarat sertifikat (14 Des 2026): absensi + post-test. Post-test = Google Form milik QC.
+var POSTTEST_URL = 'https://s.id/PostTestScamKaizen';
+function postTestBox() {
+  return '<div class="posttest"><b>Langkah berikutnya: isi post-test</b>' +
+    'Sertifikat 4 JP hanya terbit untuk peserta yang mengisi absensi <u>dan</u> post-test. ' +
+    'Isi post-test setelah sesi selesai melalui link berikut (simpan atau tangkap layar halaman ini):<br>' +
+    '<a href="' + POSTTEST_URL + '" target="_blank" rel="noopener">' + POSTTEST_URL.replace('https://', '') + '</a></div>';
+}
+
 function sudahTercatat() {
   dupMode = false;
   cur = steps.length;
   document.getElementById('bar').style.width = '100%';
   document.getElementById('stage').innerHTML =
     '<div class="q anim"><h1>Kehadiran Anda sudah tercatat</h1>' +
-    '<p class="muted">Tidak perlu mengisi lagi. Terima kasih.</p>' +
+    '<p class="muted">Tidak perlu mengisi absensi lagi.</p>' + postTestBox() +
     '<div class="actions"><button class="btn ghost" onclick="resetForm()">Isi untuk peserta lain</button></div></div>';
 }
 
@@ -568,7 +580,7 @@ function thanks(res) {
   document.getElementById('nav').style.display = 'none';
   document.getElementById('stage').innerHTML =
     '<div class="q anim"><h1>Terima kasih!</h1>' +
-    '<p class="muted">Kehadiran Anda sudah tercatat dengan nomor urut ' + res.nomor + '.</p>' +
+    '<p class="muted">Kehadiran Anda sudah tercatat dengan nomor urut ' + res.nomor + '.</p>' + postTestBox() +
     '<div class="actions"><button class="btn ghost" onclick="resetForm()">Isi untuk peserta lain</button></div></div>';
 }
 
